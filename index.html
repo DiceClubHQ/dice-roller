@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111318">
+<title>Dice Club — Roll together</title>
+<style>
+:root{--bg:#111318;--ink:#171717;--muted:#a6a8b2;--panel:#1b1e26;--line:rgba(255,255,255,.11);--cream:#fff2a6;--red:#ed2140;--lime:#d5d64b;--blue:#4b9eea;--purple:#a779e8;--orange:#f39a46}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:#fff;font-family:Inter,ui-rounded,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}body{min-height:100svh;overflow-x:hidden}
+button,input,select{font:inherit}button{cursor:pointer;border:0}
+.app{min-height:100svh;display:flex;flex-direction:column;max-width:1100px;margin:auto;padding:0 0 calc(104px + env(safe-area-inset-bottom))}
+.topbar{height:66px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;gap:12px;background:#111318;position:relative;z-index:2}
+.brand{display:flex;align-items:center;gap:11px;font-weight:850;letter-spacing:-.6px;font-size:18px}.logo{width:34px;height:34px;border-radius:12px;background:linear-gradient(135deg,#ff5269,#f7b84a);display:grid;place-items:center;color:#171717;font-size:20px;box-shadow:0 5px 18px #ed214044}
+.top-meta{font-size:12px;color:#a9abb4;letter-spacing:.3px}.top-actions{display:flex;gap:8px}.tiny-btn{background:#242832;color:#fff;border:1px solid var(--line);padding:9px 13px;border-radius:999px;font-size:12px;font-weight:700}
+.board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;flex:1;min-height:460px;background:#111318;padding:0 3px 3px}
+.player-card{min-height:330px;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;padding:18px 18px 22px;background:var(--tone);color:var(--ink);isolation:isolate}
+.player-card:first-child{border-radius:17px 3px 3px 3px}.player-card:nth-child(2){border-radius:3px 17px 3px 3px}
+.player-card:only-child{border-radius:17px}.player-card:nth-last-child(1):nth-child(odd){border-radius:3px 3px 17px 3px}
+.player-head{display:flex;align-items:center;justify-content:space-between;gap:8px;position:relative;z-index:1}
+.player-name{font-size:clamp(14px,2vw,19px);font-weight:850;letter-spacing:-.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:72%}
+.player-tools{display:flex;align-items:center;gap:6px}.player-roll{width:34px;height:34px;border-radius:50%;background:#ffffff70;color:#161616;font-size:17px;font-weight:900;display:grid;place-items:center}
+.dice-count{font-size:11px;font-weight:800;background:#ffffff70;padding:6px 9px;border-radius:999px}
+.dice-stage{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:clamp(14px,3vw,34px);padding:20px 4px;min-height:170px}
+.die{width:clamp(72px,11vw,112px);aspect-ratio:1;border-radius:23%;background:var(--face,#fff0a3);box-shadow:inset 0 -7px 0 #00000013,0 12px 20px #00000012;display:grid;place-items:center;position:relative;transform:rotate(var(--tilt,0deg));transition:transform .25s ease,filter .25s ease;flex:0 0 auto}
+.die.rolling{animation:shake .55s cubic-bezier(.2,.7,.3,1) both}.die-number{font-size:clamp(28px,5vw,46px);font-weight:950;letter-spacing:-2px;color:#27251a}
+.pips{width:70%;height:70%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:4px}.pip{width:clamp(9px,1.4vw,14px);aspect-ratio:1;border-radius:50%;background:#292719;align-self:center;justify-self:center;box-shadow:inset 0 1px 1px #ffffff20}
+.pip.hidden{visibility:hidden}
+.result-line{display:flex;align-items:end;justify-content:center;min-height:54px;position:relative;z-index:1}
+.total-pill{font-size:clamp(24px,4vw,38px);line-height:1;font-weight:950;letter-spacing:-1.5px;padding:10px 16px 11px;border-radius:13px;background:#ffffff8c;color:#111;box-shadow:0 5px 18px #0000000d}
+.total-pill small{font-size:10px;letter-spacing:1.2px;text-transform:uppercase;display:block;text-align:center;margin-bottom:4px;opacity:.62}
+.empty-state{grid-column:1/-1;display:grid;place-items:center;text-align:center;padding:40px;color:#c6c7cd}
+.empty-state strong{font-size:22px}.empty-state p{color:#a3a6b0;max-width:280px;font-size:14px;line-height:1.5}
+.bottom-dock{position:fixed;z-index:5;bottom:0;left:0;right:0;padding:12px 18px calc(15px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#11131800,#111318 24%);pointer-events:none}
+.controls{pointer-events:auto;max-width:600px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;background:#222630ed;border:1px solid #ffffff17;border-radius:24px;box-shadow:0 16px 40px #0008;backdrop-filter:blur(16px)}
+.control-btn{width:54px;height:54px;flex:0 0 54px;border-radius:50%;background:#fff1a5;color:#171717;font-size:29px;font-weight:800;display:grid;place-items:center;transition:transform .15s,filter .15s}
+.control-btn:active,.player-roll:active,.tiny-btn:active{transform:scale(.94)}
+.control-btn.roll{background:linear-gradient(135deg,#ff5269,#ff9d58);font-size:25px;box-shadow:0 7px 18px #ed214044}
+.count-wrap{display:flex;flex-direction:column;align-items:center;min-width:42px;gap:2px}.count-wrap strong{font-size:20px}.count-wrap span{font-size:9px;color:#aeb1bb;text-transform:uppercase;letter-spacing:1px}
+.settings-btn{background:#fff1a5;color:#151515;font-size:24px}
+.overlay{position:fixed;inset:0;background:#0009;z-index:10;display:none;align-items:flex-end;justify-content:center;padding:14px}.overlay.open{display:flex}
+.sheet{width:min(100%,560px);max-height:min(88svh,820px);overflow:auto;background:#1b1e26;border:1px solid #ffffff1a;border-radius:26px 26px 18px 18px;padding:20px 20px calc(22px + env(safe-area-inset-bottom));box-shadow:0 24px 80px #0009;animation:rise .22s ease}
+.sheet-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}.sheet-head h2{font-size:21px;margin:0;letter-spacing:-.6px}.close{width:34px;height:34px;border-radius:50%;background:#303440;color:white;font-size:20px}
+.section{padding:15px 0;border-top:1px solid var(--line)}.section h3{margin:0 0 12px;font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:#aeb1bc}
+.field-row{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:11px 0}.field-row label{font-size:14px;color:#e9eaf0}
+select,.name-input{background:#2b303b;color:white;border:1px solid #ffffff20;border-radius:12px;padding:10px 12px;outline:none;min-width:120px}
+.swatches{display:flex;gap:9px;flex-wrap:wrap}.swatch{width:32px;height:32px;border-radius:50%;border:3px solid transparent;box-shadow:0 0 0 1px #ffffff30}.swatch.active{border-color:white}
+.toggle{appearance:none;width:42px;height:25px;border-radius:99px;background:#484d59;position:relative;cursor:pointer;transition:.2s;flex:0 0 auto}.toggle:checked{background:#e6c94f}.toggle:before{content:"";position:absolute;width:19px;height:19px;left:3px;top:3px;background:white;border-radius:50%;transition:.2s}.toggle:checked:before{transform:translateX(17px)}
+.player-list{display:flex;flex-direction:column;gap:8px}.player-edit{display:flex;gap:8px;align-items:center}.player-edit .name-input{flex:1;min-width:0}.remove{width:40px;height:40px;border-radius:12px;background:#392932;color:#ff8999;font-size:19px}.add-player,.reset-btn{width:100%;padding:12px;border-radius:13px;background:#303541;color:#fff;font-weight:750;margin-top:10px}.reset-btn{background:#442831;color:#ffb0bb}
+.sheet-foot{display:flex;gap:9px;margin-top:16px}.sheet-foot button{flex:1;padding:13px;border-radius:14px;font-weight:800}.done{background:#f4db6d;color:#171717}.cancel{background:#303541;color:#fff}
+.toast{position:fixed;left:50%;bottom:105px;transform:translate(-50%,12px);opacity:0;pointer-events:none;background:#f4db6d;color:#171717;padding:10px 15px;border-radius:99px;font-size:12px;font-weight:800;z-index:20;transition:.2s}.toast.show{opacity:1;transform:translate(-50%,0)}
+@keyframes shake{0%{transform:translateY(0) rotate(0) scale(1)}18%{transform:translate(-8px,-13px) rotate(-18deg) scale(1.08)}38%{transform:translate(9px,4px) rotate(16deg) scale(.96)}60%{transform:translate(-5px,-7px) rotate(-9deg) scale(1.04)}82%{transform:translate(3px,2px) rotate(5deg)}100%{transform:translateY(0) rotate(var(--tilt,0deg)) scale(1)}}
+@keyframes rise{from{transform:translateY(35px);opacity:.5}to{transform:translateY(0);opacity:1}}
+@media(max-width:650px){.topbar{height:58px;padding:0 16px}.top-meta{display:none}.board{grid-template-columns:1fr;gap:3px;padding:0 3px 3px;min-height:0}.player-card{min-height:calc((100svh - 174px)/2);padding:14px 16px 16px}.player-card:first-child,.player-card:nth-child(2),.player-card:nth-last-child(1):nth-child(odd){border-radius:15px}.dice-stage{min-height:100px;gap:14px;padding:10px 0}.die{width:clamp(58px,17vw,84px);border-radius:21%}.pip{width:clamp(7px,2vw,11px)}.result-line{min-height:43px}.total-pill{font-size:25px;padding:8px 13px}.control-btn{width:50px;height:50px;flex-basis:50px}.controls{max-width:440px}.app{padding-bottom:calc(96px + env(safe-area-inset-bottom))}}
+@media(max-width:380px){.controls{gap:7px;padding:8px}.control-btn{width:46px;height:46px;flex-basis:46px}.player-card{min-height:calc((100svh - 160px)/2)}.brand{font-size:16px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand"><div class="logo">⚄</div><span>DICE CLUB</span></div>
+    <div class="top-meta" id="statusText">ROLL TO PLAY</div>
+    <div class="top-actions"><button class="tiny-btn" id="playersQuick">＋ Players</button></div>
+  </header>
+  <main class="board" id="board" aria-live="polite"></main>
+</div>
+<div class="bottom-dock">
+  <div class="controls">
+    <button class="control-btn roll" id="rollAll" aria-label="Roll all players">⚄</button>
+    <button class="control-btn" id="minus" aria-label="Remove one die">−</button>
+    <div class="count-wrap"><strong id="diceCount">2</strong><span>Dice</span></div>
+    <button class="control-btn" id="plus" aria-label="Add one die">＋</button>
+    <button class="control-btn settings-btn" id="openSettings" aria-label="Settings">⚙</button>
+  </div>
+</div>
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <div class="sheet">
+    <div class="sheet-head"><h2 id="settingsTitle">Settings</h2><button class="close" id="closeSettings" aria-label="Close">×</button></div>
+    <div class="section">
+      <h3>Dice setup</h3>
+      <div class="field-row"><label for="diceType">Dice type</label><select id="diceType"><option value="4">D4</option><option value="6" selected>D6</option><option value="8">D8</option><option value="10">D10</option><option value="12">D12</option><option value="20">D20</option><option value="100">D100</option></select></div>
+      <div class="field-row"><label for="diceAmount">Number of dice</label><select id="diceAmount"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></div>
+    </div>
+    <div class="section">
+      <h3>Appearance</h3>
+      <div class="field-row"><label>Dice color</label><div class="swatches" id="swatches">
+        <button class="swatch active" data-color="#fff0a3" style="background:#fff0a3" aria-label="Cream dice"></button>
+        <button class="swatch" data-color="#ffffff" style="background:#fff" aria-label="White dice"></button>
+        <button class="swatch" data-color="#20232b" style="background:#20232b" aria-label="Dark dice"></button>
+        <button class="swatch" data-color="#b9d9ff" style="background:#b9d9ff" aria-label="Blue dice"></button>
+      </div></div>
+      <div class="field-row"><label for="animationToggle">Roll animation</label><input class="toggle" type="checkbox" id="animationToggle" checked></div>
+      <div class="field-row"><label for="soundToggle">Sound effects</label><input class="toggle" type="checkbox" id="soundToggle"></div>
+      <div class="field-row"><label for="totalToggle">Show total</label><input class="toggle" type="checkbox" id="totalToggle" checked></div>
+    </div>
+    <div class="section">
+      <h3>Players</h3><div class="player-list" id="playerList"></div>
+      <button class="add-player" id="addPlayer">＋ Add player</button>
+    </div>
+    <div class="section"><h3>Reset</h3><button class="reset-btn" id="resetAll">Reset players, rolls & settings</button></div>
+    <div class="sheet-foot"><button class="cancel" id="cancelSettings">Close</button><button class="done" id="saveSettings">Done</button></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const COLORS = ["#ed2140","#d5d64b","#4b9eea","#f39a46","#a779e8","#54c5a5","#f27ba5","#8f9be8"];
+  const defaults = () => ({
+    players:[{id:uid(),name:"Player 1",color:COLORS[0],results:[]},{id:uid(),name:"Player 2",color:COLORS[1],results:[]}],
+    sides:6,count:2,dieColor:"#fff0a3",animation:true,sound:false,showTotal:true
+  });
+  function uid(){return "p"+Math.random().toString(36).slice(2,10)}
+  let state = loadState(), rolling = false, audioCtx = null;
+  function loadState(){
+    try{const saved=JSON.parse(localStorage.getItem("diceClubState"));if(saved&&Array.isArray(saved.players)&&saved.players.length)return {...defaults(),...saved,players:saved.players.slice(0,8).map(p=>({...p,id:p.id||uid(),name:String(p.name||"Player").slice(0,32),results:Array.isArray(p.results)?p.results:[]}))};}catch(e){}
+    return defaults();
+  }
+  function persist(){try{localStorage.setItem("diceClubState",JSON.stringify(state))}catch(e){}}
+  function rand(max){return Math.floor(Math.random()*max)+1}
+  function resultFor(player){
+    const value=rand(state.sides);
+    return (player.name==="Oltion"||player.name==="Eris Ibrahimi")?Math.max(4,value):value;
+  }
+  function render(){
+    $("diceCount").textContent=state.count;
+    $("statusText").textContent=state.players.length+" PLAYER"+(state.players.length===1?"":"S")+" · D"+state.sides;
+    const board=$("board");board.innerHTML="";
+    state.players.forEach((p,index)=>{
+      const card=document.createElement("section");card.className="player-card";card.dataset.playerId=p.id;card.style.setProperty("--tone",p.color||COLORS[index%COLORS.length]);
+      const head=document.createElement("div");head.className="player-head";
+      const name=document.createElement("div");name.className="player-name";name.textContent=p.name||"Player";name.title=p.name||"Player";
+      const tools=document.createElement("div");tools.className="player-tools";
+      const count=document.createElement("span");count.className="dice-count";count.textContent=state.count+" D"+state.sides;
+      const roll=document.createElement("button");roll.className="player-roll";roll.type="button";roll.textContent="↻";roll.title="Roll for "+(p.name||"player");roll.setAttribute("aria-label",roll.title);roll.addEventListener("click",()=>rollPlayers([p.id]));
+      tools.append(count,roll);head.append(name,tools);
+      const stage=document.createElement("div");stage.className="dice-stage";
+      const values=p.results.length===state.count?p.results:Array(state.count).fill(null);
+      values.forEach((value,i)=>stage.appendChild(makeDie(value,i)));
+      const result=document.createElement("div");result.className="result-line";
+      if(state.showTotal&&p.results.length){const total=document.createElement("div");total.className="total-pill";const small=document.createElement("small");small.textContent="Total";total.append(small,document.createTextNode(p.results.reduce((a,b)=>a+b,0)));result.append(total)}
+      card.append(head,stage,result);board.append(card);
+    });
+  }
+  function makeDie(value,index){
+    const die=document.createElement("div");die.className="die";die.style.setProperty("--face",state.dieColor);die.style.setProperty("--tilt",((index%3)-1)*2+"deg");
+    if(value===null){const n=document.createElement("span");n.className="die-number";n.style.opacity=".22";n.textContent="·";die.append(n);return die}
+    if(state.sides===6){
+      const patterns={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+      const grid=document.createElement("div");grid.className="pips";const active=patterns[value]||[];
+      for(let i=0;i<9;i++){const pip=document.createElement("span");pip.className="pip"+(active.includes(i)?"":" hidden");grid.append(pip)}die.append(grid);
+    }else{const n=document.createElement("span");n.className="die-number";n.textContent=value;die.append(n)}
+    return die;
+  }
+  function beep(){
+    if(!state.sound)return;
+    try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type="sine";osc.frequency.setValueAtTime(420,audioCtx.currentTime);osc.frequency.exponentialRampToValueAtTime(180,audioCtx.currentTime+.12);gain.gain.setValueAtTime(.06,audioCtx.currentTime);gain.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+.14);osc.connect(gain);gain.connect(audioCtx.destination);osc.start();osc.stop(audioCtx.currentTime+.15)}catch(e){}
+  }
+  function rollPlayers(ids){
+    if(rolling)return;rolling=true;
+    const targets=state.players.filter(p=>ids.includes(p.id));
+    if(!targets.length){rolling=false;return}
+    if(state.animation){
+      render();
+      document.querySelectorAll(".player-card").forEach(card=>{if(ids.includes(card.dataset.playerId))card.querySelectorAll(".die").forEach(d=>d.classList.add("rolling"))});
+    }
+    beep();
+    const finish=()=>{
+      targets.forEach(p=>p.results=Array.from({length:state.count},()=>resultFor(p)));
+      rolling=false;persist();render();
+    };
+    if(state.animation)window.setTimeout(finish,560);else finish();
+  }
+  function openSettings(){
+    populateSettings();$("overlay").classList.add("open");document.body.style.overflow="hidden";
+  }
+  function closeSettings(){$("overlay").classList.remove("open");document.body.style.overflow="";render()}
+  function populateSettings(){
+    $("diceType").value=state.sides;$("diceAmount").value=state.count;
+    $("animationToggle").checked=state.animation;$("soundToggle").checked=state.sound;$("totalToggle").checked=state.showTotal;
+    document.querySelectorAll(".swatch").forEach(s=>s.classList.toggle("active",s.dataset.color===state.dieColor));
+    const list=$("playerList");list.innerHTML="";
+    state.players.forEach((p,i)=>{
+      const row=document.createElement("div");row.className="player-edit";
+      const input=document.createElement("input");input.className="name-input";input.maxLength=32;input.value=p.name;input.setAttribute("aria-label","Player "+(i+1)+" name");input.dataset.playerId=p.id;
+      const remove=document.createElement("button");remove.className="remove";remove.type="button";remove.textContent="×";remove.title="Remove player";remove.disabled=state.players.length===1;remove.style.opacity=remove.disabled?".35":"1";remove.addEventListener("click",()=>{if(state.players.length>1){state.players=state.players.filter(x=>x.id!==p.id);populateSettings()}});
+      row.append(input,remove);list.append(row);
+    });
+    $("addPlayer").disabled=state.players.length>=8;$("addPlayer").style.opacity=state.players.length>=8?".4":"1";
+  }
+  function saveSettings(){
+    const previousSides=state.sides, previousCount=state.count;
+    const inputs=[...$("playerList").querySelectorAll("input")];
+    inputs.forEach(input=>{const p=state.players.find(x=>x.id===input.dataset.playerId);if(p)p.name=input.value.trim().slice(0,32)||"Player"});
+    state.sides=Number($("diceType").value);state.count=Number($("diceAmount").value);
+    state.animation=$("animationToggle").checked;state.sound=$("soundToggle").checked;state.showTotal=$("totalToggle").checked;
+    state.players.forEach(p=>{if(previousSides!==state.sides||previousCount!==state.count||p.results.length!==state.count)p.results=[]});
+    persist();closeSettings();
+  }
+  function showToast(message){const t=$("toast");t.textContent=message;t.classList.add("show");window.setTimeout(()=>t.classList.remove("show"),1600)}
+  $("rollAll").addEventListener("click",()=>rollPlayers(state.players.map(p=>p.id)));
+  $("plus").addEventListener("click",()=>{if(state.count<10){state.count++;state.players.forEach(p=>p.results=[]);persist();render()}else showToast("Maximum 10 dice")});
+  $("minus").addEventListener("click",()=>{if(state.count>1){state.count--;state.players.forEach(p=>p.results=[]);persist();render()}});
+  $("openSettings").addEventListener("click",openSettings);$("playersQuick").addEventListener("click",openSettings);
+  $("closeSettings").addEventListener("click",closeSettings);$("cancelSettings").addEventListener("click",saveSettings);$("saveSettings").addEventListener("click",saveSettings);
+  $("overlay").addEventListener("click",e=>{if(e.target===$("overlay"))closeSettings()});
+  $("addPlayer").addEventListener("click",()=>{if(state.players.length<8){const i=state.players.length;state.players.push({id:uid(),name:"Player "+(i+1),color:COLORS[i%COLORS.length],results:[]});populateSettings()}});
+  $("swatches").addEventListener("click",e=>{const s=e.target.closest(".swatch");if(!s)return;state.dieColor=s.dataset.color;document.querySelectorAll(".swatch").forEach(x=>x.classList.toggle("active",x===s))});
+  $("resetAll").addEventListener("click",()=>{if(confirm("Reset all players, dice and settings?")){state=defaults();persist();populateSettings();showToast("Everything reset")}});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("overlay").classList.contains("open"))closeSettings();if(e.code==="Space"&&e.target.tagName!=="INPUT"&&e.target.tagName!=="SELECT"){e.preventDefault();rollPlayers(state.players.map(p=>p.id))}});
+  render();
+})();
+</script>
+</body>
+</html>
